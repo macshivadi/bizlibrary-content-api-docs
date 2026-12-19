@@ -1,0 +1,1104 @@
+openapi: 3.0.1
+info:
+  version: '1.1'
+  title: BizLibrary Content API
+  description: >-
+    Official documentaton for BizLibrary's Content API. To enable the "Try it
+    Out" feature, click the "Authorize" button and enter your API Key into the
+    field, then click "Login"
+servers:
+  - url: https://content-api.bizlibrary.com/latest
+  # - url: http://localhost:3000
+tags:
+  - name: API Info
+    description: >-
+      Returns data about the API (request/response schemas, fields, etc.)
+  - name: Content Info
+    description: >-
+      Returns data regarding content
+paths:
+  /about:
+    get:
+      tags:
+        - API Info
+      description: Redirects to this documentation page.
+      responses:
+        '200':
+          description: Successful request
+  /about/fields:
+    get:
+      description: >-
+        Returns an array of field lists, each list containing the available
+        field names to use for that type of parameter.
+      tags:
+        - API Info
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldListData'
+  /about/fields/search:
+    get:
+      description: >-
+        Returns an array of possible field names to use in a query parameter.
+      tags:
+        - API Info
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldListData'
+  /about/fields/facet:
+    get:
+      description: Returns an array of possible field names to use in facet queries.
+      tags:
+        - API Info
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldListData'
+  /about/fields/return:
+    get:
+      description: Returns an array of possible field names have returned for courses.
+      tags:
+        - API Info
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FieldListData'
+  /{billing_id}/courses:
+    get:
+      tags:
+        - Content Info
+      description: Get a list of courses based on provided parameters. Uses CloudSearch parameters - see the [Amazon CloudSearch docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#cursor) for detailed information
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/filterQuery'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/expr'
+        - $ref: '#/components/parameters/facet'
+        - $ref: '#/components/parameters/start'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/query'
+        - $ref: '#/components/parameters/return'
+        - $ref: '#/components/parameters/sort'
+      responses:
+        '200':
+          description: 200 response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoursesResponse'
+      security:
+        - api_key: []
+  /{billing_id}/courses/export:
+    post:
+      tags:
+        - Content Info
+      description: Request an email containing a download link to exported courses
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+      requestBody:
+        $ref: '#/components/requestBodies/CoursesExportRequestBody'
+      responses:
+        '202':
+          $ref: '#/components/responses/SuccessfulCourseExport'
+      security:
+        - api_key: []
+
+  /{billing_id}/courses/{code}:
+    get:
+      tags:
+        - Content Info
+      description: Get details about a specific course by its course code
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/code'
+      responses:
+        '200':
+          $ref: '#/components/responses/Course'
+      security:
+        - api_key: []
+
+  /{billing_id}/courses/{code}/launch_link/{standard}:
+    get:
+      tags:
+        - Content Info
+      description: >
+        Get a launch link for a specific course/standard combination.
+
+        Note that you will have to append a string from the below sections to the returned attributes.url string depending on the requested standard:
+        <details>
+          <summary>AICC</summary>
+          <code>{attributes.url}&amp;AICC_URL={LMS Tracking URL}&amp;AICC_SID={LMS Session Token}</code>
+        </details>
+
+        ---
+
+        <details>
+          <summary>SCORM 1.2</summary>
+          <code>{attributes.url}&amp;student_id={student id}&amp;parent_url={LMS Tracking URL}</code>
+        </details>
+
+        ---
+
+        <details>
+          <summary>SCORM 2004</summary>
+          <code>{attributes.url}&amp;learner_id={student id}&amp;parent_url={LMS Tracking URL}</code>
+        </details>
+
+        ---
+
+        <details>
+          <summary>XAPI (CMI5)</summary>
+          <code>{attributes.url}&amp;endpoint=http://lrs.example.com/lrslistener/&amp;fetch=http://lms.example.com/tokenGen.htm?k=2390289x0&amp;actor={"objectType":"Agent","account":{"homePage":"http://www.example.com","name":"1625378"}}&amp;registration={LMS Session Token}&amp;activityId=http://www.example.com/LA1/001/intro</code>
+        </details>
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/code'
+        - $ref: '#/components/parameters/standard'
+      responses:
+        '200':
+          $ref: '#/components/responses/LaunchLinks'
+      security:
+        - api_key: []
+
+  /{billing_id}/courses/{code}/poster:
+    get:
+      tags:
+        - Content Info
+      description: Get the Base64 encoded poster image data for a specific course.
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/code'
+      responses:
+        '200':
+          $ref: '#/components/responses/Poster'
+      security:
+        - api_key: []
+
+  /{billing_id}/courses/{code}/poster/url/{width}:
+    get:
+      tags:
+        - Content Info
+      description: Get a static URL to the poster image with a given width.
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/code'
+        - $ref: '#/components/parameters/width'
+      responses:
+        '200':
+          $ref: '#/components/responses/PosterUrl'
+      security:
+        - api_key: []
+
+  /{billing_id}/courses/{code}/launch:
+    post:
+      tags:
+        - Content Tracking
+      description: >-
+        Create a Registration and Session in one action.
+
+
+        Note that the Registration's and Session's times-to-live are precisely one year after their respective creations in milliseconds (e.g. a Registration or Session created on August 19th, 2022 at 12 PM (GMT) will have a creation attribute of 1660910400000 and an expiration attribute of 1692446400000).
+
+
+        Additionally, the expiration takes leap years into account, so the expiration will always be on the same day of the same month at the same time (to the millisecond) of the next year.
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/code'
+      requestBody:
+        $ref: '#/components/requestBodies/Register'
+      responses:
+        '200':
+          description: 200 response
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/RegistrationAndSession'
+      security:
+        - api_key: []
+  /{billing_id}/courses/{code}/register:
+    post:
+      tags:
+        - Content Tracking
+      description: Register a learner for a course.
+
+
+        Note that the Registration's time-to-live is precisely one year after its creation in milliseconds (e.g. a Registration created on August 19th, 2022 at 12 PM (GMT) will have a creation attribute of 1660910400000 and an expiration attribute of 1692446400000).
+
+
+        Additionally, the expiration takes leap years into account, so the expiration will always be on the same day of the same month at the same time (to the millisecond) of the next year.
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/code'
+      requestBody:
+        $ref: '#/components/requestBodies/Register'
+      responses:
+        '200':
+          description: 200 response
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/CreateRegistration'
+      security:
+        - api_key: []
+  /{billing_id}/registrations/{registration_id}/launch:
+    post:
+      tags:
+        - Content Tracking
+      description: Create a Session for the given Registration.
+
+
+        Note that the Session's time-to-live is precisely one year after its creation in milliseconds (e.g. a Session created on August 19th, 2022 at 12 PM (GMT) will have a creation attribute of 1660910400000 and an expiration attribute of 1692446400000).
+
+
+        Additionally, the expiration takes leap years into account, so the expiration will always be on the same day of the same month at the same time (to the millisecond) of the next year.
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/registration_id'
+      responses:
+        '200':
+          description: 200 response
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/CreateSession'
+      security:
+        - api_key: []
+  /{billing_id}/registrations/{registration_id}:
+    get:
+      tags:
+        - Content Tracking
+      description: Get details about a specific Registration.
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/registration_id'
+      responses:
+        '200':
+          description: 200 response
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/GetRegistration'
+      security:
+        - api_key: []
+  /{billing_id}/registrations/{registration_id}/sessions/{session_id}:
+    get:
+      tags:
+        - Content Tracking
+      description: Get details about a specific session
+      parameters:
+        - $ref: '#/components/parameters/billing_id'
+        - $ref: '#/components/parameters/registration_id'
+        - $ref: '#/components/parameters/session_id'
+      responses:
+        '200':
+          description: 200 response
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/GetSession'
+      security:
+        - api_key: []
+components:
+  examples:
+    SimpleCourseExportBody:
+      value:
+        query: "-nomatch"
+        standard: "AICC"
+        zip_each_course: "true"
+        recipients: "test@bizlibrary.com"
+    ComplexCourseExportBody:
+      value:
+        filterQuery: "string"
+        query: "-nomatch"
+        standard: "AICC"
+        recipients: "example@example.com"
+        packaging_options: "all_items"
+        single_content_file: "true"
+        optional_boost: "true"
+        zip_each_course: "true"
+  requestBodies:
+    CoursesExportRequestBody:
+      required: true
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: '#/components/schemas/CourseExport'
+          examples:
+            Simple Export Request:
+              $ref: '#/components/examples/SimpleCourseExportBody'
+            Detailed Export Request:
+              $ref: '#/components/examples/ComplexCourseExportBody'
+    Register:
+      required: true
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: '#/components/schemas/Register'
+  responses:
+    Course:
+      description: Successful response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CourseModel'
+    LaunchLinks:
+      description: Successful response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LaunchLinks'
+    Poster:
+      description: Successful response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Poster'
+    PosterUrl:
+      description: Successful response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PosterUrl'
+    SuccessfulCourseExport:
+      description: Success - files that matched the export request will be emailed to the specified recipient(s)
+      content:
+        application/vnd.api+json:
+          schema:
+            type: object
+    SimpleSuccessWithHeaders:
+      description: Successful response
+      headers:
+        Access-Control-Allow-Origin:
+          schema:
+            type: string
+        Access-Control-Allow-Methods:
+          schema:
+            type: string
+        Access-Control-Allow-Credentials:
+          schema:
+            type: string
+        Access-Control-Max-Age:
+          schema:
+            type: string
+        Access-Control-Allow-Headers:
+          schema:
+            type: string
+  parameters:
+    billing_id:
+      name: billing_id
+      in: path
+      required: true
+      example: abcxyz
+      schema:
+        type: string
+    code:
+      name: code
+      in: path
+      required: true
+      description: The code for the content
+      schema:
+        type: string
+      example: SVL_100000
+    width:
+      name: width
+      in: path
+      required: true
+      description: >-
+        The width for the content poster image
+        (default/minimum is 300, maximum is 1120)
+      schema:
+        type: integer
+        default: 300
+        minimum: 300
+        maximum: 1120
+        nullable: true
+    cursor:
+      name: cursor
+      in: query
+      description: >-
+        See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#cursor).
+        Note that this parameter cannot be supplied alongside the `start`/`size` parameters.
+      required: false
+      schema:
+        type: string
+      example: initial
+    expr:
+      name: expr
+      in: query
+      required: false
+      description: See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#expr)
+      schema:
+        type: string
+      example: { "expression1": "_score > 2", "expression2": "_time > 1577836800" }
+    facet:
+      name: facet
+      in: query
+      required: false
+      schema:
+        type: string
+      description: See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#facet)
+      example: { "year": { "sort": "bucket" } }
+    filterQuery:
+      name: filterQuery
+      in: query
+      required: false
+      description: See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#filterquery)
+      schema:
+        type: string
+      example: (and code:'SVL_100000')
+    query:
+      name: query
+      in: query
+      required: false
+      example: new manager
+      description: See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#query)
+      schema:
+        type: string
+    register_request:
+      name: register_request
+      required: true
+      in: query
+      schema:
+        title: Register
+        type: object
+        required:
+          - student_id
+          - student_name
+        properties:
+          segment:
+            type: string
+            example: team1
+          student_id:
+            type: string
+            example: alearner@bizlibrary.com
+          student_name:
+            type: string
+            example: a first and last name
+    registration_id:
+      name: registration_id
+      in: path
+      required: true
+      example: 220f897e-716d-45eb-9e7c-121b6737ecc4
+      schema:
+        type: string
+    return:
+      name: return
+      in: query
+      required: false
+      description: See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#return)
+      example: _all_fields
+      schema:
+        enum:
+          - _all_fields
+          - _no_fields
+          - _score
+    session_id:
+      name: session_id
+      in: path
+      required: true
+      example: 3e095f46-7ae2-4241-afe6-826061e6b2fb
+      schema:
+        type: string
+    size:
+      name: size
+      in: query
+      required: false
+      description: >-
+        See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#size).
+        Note that this parameter cannot be supplied alongside the `cursor` parameter.
+      example: 10
+      schema:
+        type: integer
+    sort:
+      name: sort
+      in: query
+      required: false
+      description: See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#sort)
+      example: _score desc
+      schema:
+        type: string
+    standard:
+      name: standard
+      in: path
+      required: true
+      example: AICC
+      schema:
+        enum:
+          - AICC
+          - SCORM12
+          - SCORM2004
+          - CMI5
+    start:
+      name: start
+      in: query
+      required: false
+      description: >-
+        See the [AWS docs](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-cloudsearch-domain/modules/searchrequest.html#start)
+        Note that this parameter cannot be supplied alongside the `cursor` parameter.
+      example: 0
+      schema:
+        type: integer
+  schemas:
+    LaunchLinks:
+      title: LaunchLinks
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            type:
+              type: string
+              example: course_launch_links
+            id:
+              type: string
+              example: SVL_100000
+            links:
+              type: object
+              properties:
+                course:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000
+                poster:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000/poster
+            attributes:
+              type: object
+              properties:
+                url:
+                  type: string
+                  example: >-
+                    https//svl.bizlibrary.com/Courses/Launch?Code=SVL_100000&ClientId=abcxyz&Standard=AICC
+    Register:
+      title: Register
+      type: object
+      required:
+        - student_id
+        - student_name
+      properties:
+        segment:
+          type: string
+          example: team1
+        student_id:
+          type: string
+          example: alearner@bizlibrary.com
+        student_name:
+          type: string
+          example: a first and last name
+    CourseExport:
+      title: CourseExport
+      type: object
+      required:
+        - standard
+        - recipients
+      properties:
+        filterQuery:
+          type: string
+          description: See the [Amazon CloudSearch docs](https://docs.aws.amazon.com/cloudsearch/latest/developerguide/searching-compound-queries.html) for detailed information on using this parameter
+        query:
+          type: string
+          example: '-nomatch'
+        standard:
+          type: string
+          description: The content standard to filter by
+          enum:
+            - AICC
+            - SCORM12
+            - SCORM2004
+          example: AICC
+        recipients:
+          type: string
+          example: example@example.com
+          description: The recipient(s) to send the exported files to
+        packaging_options:
+          type: string
+          enum:
+            - all_items
+            - all_content
+            - topic0
+            - content_type
+          example: all_items
+        single_content_file:
+          type: string
+          enum:
+            - 'true'
+            - 'false'
+          example: 'true'
+        optional_boost:
+          type: string
+          enum:
+            - 'true'
+            - 'false'
+          example: 'true'
+        zip_each_course:
+          type: string
+          enum:
+            - 'true'
+            - 'false'
+          example: 'true'
+    Poster:
+      title: PosterResponse
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            type:
+              type: string
+              example: course_posters
+            id:
+              type: string
+              example: SVL_100000
+            links:
+              type: object
+              properties:
+                course:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000
+                self:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000/poster
+            attributes:
+              type: object
+              properties:
+                image:
+                  type: string
+                  example: >-
+                    data:image/jpeg;base64,
+                    /9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzU0LjU5LjEwMAD/2wBDAAgKCgsKC=
+
+    PosterUrl:
+      title: PosterUrlResponse
+      type: object
+      properties:
+        url:
+          type: string
+          example: >-
+            https://svl.bizlibrary.com/courses/poster/abcxyz/SVL_100000/300
+    CoursesResponse:
+      title: CoursesResponse
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseModel'
+    CourseModel:
+      title: Course
+      type: object
+      properties:
+        type:
+          type: string
+          example: courses
+        id:
+          type: string
+          example: 808E090A-6B29-4B9B-A7BB-F0272EF10701
+        links:
+          type: object
+          properties:
+            self:
+              type: string
+              example: >-
+                https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000
+            poster:
+              type: string
+              example: >-
+                https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000/poster
+        attributes:
+          type: object
+          properties:
+            archived:
+              type: boolean
+              example: 0
+            audience:
+              type: array
+              items:
+                type: string
+              example: Executive, Manager
+            author:
+              type: string
+              example: William Shakespeare
+            avg_rating:
+              type: number
+              example: 4.6
+            avg_rating_range:
+              type: number
+              example: 5
+            code:
+              type: string
+              example: SVL_100000
+            code_sort:
+              type: string
+            competency0:
+              type: array
+              items:
+                type: string
+              example: Business Competencies
+            competency1:
+              type: array
+              items:
+                type: string
+              example: Business Skills>Managerial Courage
+            competency_model:
+              type: array
+              items:
+                type: string
+              example: Business Competencies
+            content_features:
+              type: array
+              items:
+                type: string
+              example: Captioned, Quiz Required, Support Materials
+            content_type:
+              type: string
+              example: Video Lesson
+            created:
+              type: integer
+              description: epoch of when this content was created
+            description:
+              type: string
+            duration:
+              type: number
+              description: the length (in minutes) of this content
+            duration_range:
+              type: string
+              example: "0-10"
+            languages:
+              type: array
+              items:
+                type: string
+              example: English - US
+            popularity:
+              type: integer
+              example: 188
+            skill_level:
+              type: array
+              items:
+                type: string
+              example: Beginner, Expert, Intermediate
+            tags:
+              type: array
+              items:
+                type: string
+              example: 2:00 Minutes to Success Series, Leadership
+            technology:
+              type: array
+              items:
+                type: string
+              example: Mobile Friendly
+            title:
+              type: string
+              description: the title of the content
+            topic0:
+              type: array
+              items:
+                type: string
+            topic1:
+              type: array
+              items:
+                type: string
+            vendor_code:
+              type: string
+            year:
+              type: integer
+    FieldListData:
+      title: Fields List data
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldList'
+    FieldList:
+      title: Fields List
+      type: object
+      properties:
+        type:
+          type: string
+          example: field_lists
+        id:
+          type: string
+          example: type_of_fields
+        attributes:
+          type: object
+          properties:
+            field_info:
+              type: array
+              items:
+                type: string
+                example: field1, field2, field3
+    RegistrationAndSession:
+      title: Registration and Session
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            type:
+              type: string
+              example: sessions
+            id:
+              type: string
+              example: 3e095f46-7ae2-4241-afe6-826061e6b2fb
+            links:
+              type: object
+              properties:
+                self:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4
+                redirect_to_content:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/redirect/3e095f46-7ae2-4241-afe6-826061e6b2fb
+                registration:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4
+                course:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000
+            attributes:
+              type: object
+              properties:
+                student_id:
+                  type: string
+                  example: alearner@bizlibrary.com
+                code:
+                  type: string
+                  example: SVL_100000
+                billing_id:
+                  type: string
+                  example: abcxyz
+                segment:
+                  type: string
+                  example: team1
+                registration_id:
+                  type: string
+                  example: 220f897e-716d-45eb-9e7c-121b6737ecc4
+                created:
+                  type: number
+                  example: 1660926963025
+    CreateRegistration:
+      title: Create Registration
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            type:
+              type: string
+              example: registrations
+            id:
+              type: string
+              example: 220f897e-716d-45eb-9e7c-121b6737ecc4
+            links:
+              type: object
+              properties:
+                self:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4
+                launch:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4/launch
+                course:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000
+            attributes:
+              type: object
+              properties:
+                student_id:
+                  type: string
+                  example: alearner@bizlibrary.com
+                code:
+                  type: string
+                  example: SVL_100000
+                billing_id:
+                  type: string
+                  example: abcxyz
+                segment:
+                  type: string
+                  example: team1
+    GetRegistration:
+      title: Get Registration
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            type:
+              type: string
+              example: registrations
+            id:
+              type: string
+              example: 220f897e-716d-45eb-9e7c-121b6737ecc4
+            links:
+              type: object
+              properties:
+                self:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4
+                launch:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4/launch
+                course:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/courses/SVL_100000
+            attributes:
+              type: object
+              properties:
+                student_id:
+                  type: string
+                  example: alearner@bizlibrary.com
+                code:
+                  type: string
+                  example: SVL_100000
+                billing_id:
+                  type: string
+                  example: abcxyz
+                segment:
+                  type: string
+                  example: team1
+                created:
+                  type: number
+                  example: 1660926856433
+                updated:
+                  type: number
+                  example: 1660939944386
+                session_count:
+                  type: number
+                  example: 3
+    CreateSession:
+      title: Create Session
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            type:
+              type: string
+              example: sessions
+            id:
+              type: string
+              example: 3e095f46-7ae2-4241-afe6-826061e6b2fb
+            links:
+              type: object
+              properties:
+                self:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4/sessions/3e095f46-7ae2-4241-afe6-826061e6b2fb
+                redirect_to_content:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/redirect/3e095f46-7ae2-4241-afe6-826061e6b2fb
+                registration:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4
+                course:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/abcxyz/courses/SVL_100000
+            attributes:
+              type: object
+              properties:
+                student_id:
+                  type: string
+                  example: alearner@bizlibrary.com
+                code:
+                  type: string
+                  example: SVL_100000
+                billing_id:
+                  type: string
+                  example: abcxyz
+                segment:
+                  type: string
+                  example: team1
+                registration_id:
+                  type: string
+                  example: 220f897e-716d-45eb-9e7c-121b6737ecc4
+                created:
+                  type: number
+                  example: 1660926963025
+    GetSession:
+      title: Get Session
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            type:
+              type: string
+              example: sessions
+            id:
+              type: string
+              example: 3e095f46-7ae2-4241-afe6-826061e6b2fb
+            links:
+              type: object
+              properties:
+                self:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4/sessions/3e095f46-7ae2-4241-afe6-826061e6b2fb
+                redirect_to_content:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/redirect/3e095f46-7ae2-4241-afe6-826061e6b2fb
+                registration:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/abcxyz/registrations/220f897e-716d-45eb-9e7c-121b6737ecc4
+                course:
+                  type: string
+                  example: >-
+                    https://content-api.bizlibrary.com/latest/abcxyz/abcxyz/courses/SVL_100000
+            attributes:
+              type: object
+              properties:
+                student_id:
+                  type: string
+                  example: alearner@bizlibrary.com
+                code:
+                  type: string
+                  example: SVL_100000
+                billing_id:
+                  type: string
+                  example: abcxyz
+                segment:
+                  type: string
+                  example: team1
+                registration_id:
+                  type: string
+                  example: 220f897e-716d-45eb-9e7c-121b6737ecc4
+                created:
+                  type: number
+                  example: 1660926963025
+  securitySchemes:
+    api_key:
+      type: apiKey
+      name: x-api-key
+      in: header
